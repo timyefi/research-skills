@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skill 中间件架构总览 — 研究搭积木</title>
+<meta property="og:title" content="Skill 中间件架构总览">
+<meta property="og:description" content="数据源 → 逻辑层 → 组装层，三层搭积木。一切研究能力皆可工程化。">
+<style>
+/* ============================================================
+   Design System: fioutput/brand/base.css (McKinsey IB Style)
+   内联引用，所有色值/字号/间距/字体均使用语义变量
+   ============================================================ */
+:root {
+  /* ── 品牌主色（McKinsey 7 色体系）────────── */
+  --c-primary:        #051C2C;
+  --c-accent:         #051C2C;
+  --c-surface:        #F2F2F2;
+  --c-text:           #333333;
+  --c-muted:          #666666;
+  --c-bg:             #FFFFFF;
+
+  /* ── 主色梯度（自动派生）──────────────────── */
+  --c-primary-900:    color-mix(in srgb, var(--c-primary) 85%, #000);
+  --c-primary-700:    color-mix(in srgb, var(--c-primary) 60%, #000);
+  --c-primary-500:    var(--c-primary);
+  --c-primary-300:    color-mix(in srgb, var(--c-primary) 40%, #fff);
+  --c-primary-100:    color-mix(in srgb, var(--c-primary) 15%, #fff);
+
+  --c-accent-700:     color-mix(in srgb, var(--c-accent) 60%, #000);
+  --c-accent-500:     var(--c-accent);
+  --c-accent-300:     color-mix(in srgb, var(--c-accent) 40%, #fff);
+  --c-accent-100:     color-mix(in srgb, var(--c-accent) 15%, #fff);
+
+  /* ── 语义色 ──────────────────────────────── */
+  --c-brand:          var(--c-primary);
+  --c-positive:       #2E8B57;
+  --c-negative:       #C0392B;
+  --c-neutral:        var(--c-muted);
+  --c-warning:        #E67E22;
+
+  /* ── 图表多色系列（8色）──────────────────── */
+  --c-series-1:       var(--c-primary);
+  --c-series-2:       #C0392B;
+  --c-series-3:       #5B9BD5;
+  --c-series-4:       #70AD47;
+  --c-series-5:       #FFC000;
+  --c-series-6:       #ED7D31;
+  --c-series-7:       #A5A5A5;
+  --c-series-8:       #9B59B6;
+
+  /* ── 功能色 ──────────────────────────────── */
+  --c-line:           #CCCCCC;
+  --c-table-header:   transparent;
+  --c-table-alt-row:  transparent;
+
+  /* ── 字体 ────────────────────────────────── */
+  --font-family:      'Georgia', 'STSong', 'SimSun', serif;
+  --font-heading:     var(--font-family);
+  --font-body:        var(--font-family);
+  --font-mono:        'Consolas', 'Courier New', monospace;
+
+  /* ── 字号层级 ────────────────────────────── */
+  --fs-hero:          clamp(36px, 5.5vw, 80px);
+  --fs-sub:           clamp(26px, 3.8vw, 56px);
+  --fs-section:       clamp(22px, 3vw, 42px);
+  --fs-action-title:  clamp(20px, 2.8vw, 38px);
+  --fs-body:          clamp(17px, 2.2vw, 30px);
+  --fs-sm:            clamp(14px, 1.6vw, 22px);
+  --fs-caption:       clamp(12px, 1.2vw, 18px);
+  --fs-stat:          clamp(34px, 5vw, 72px);
+  --fs-table-header:  clamp(13px, 1.5vw, 20px);
+  --fs-table-body:    clamp(12px, 1.3vw, 18px);
+
+  --fw-bold:          700;
+  --fw-normal:        400;
+
+  /* ── 间距 ───────────────────────────────── */
+  --spacing-xs:       clamp(6px, 0.8vw, 14px);
+  --spacing-sm:       clamp(12px, 1.4vw, 24px);
+  --spacing-md:       clamp(18px, 2.2vw, 38px);
+  --spacing-lg:       clamp(24px, 3vw, 52px);
+
+  --bar-top-h:        clamp(8px, 1.2vh, 16px);
+  --bar-bottom-h:     clamp(32px, 5vh, 56px);
+
+  --title-align:      left;
+  --body-align:       left;
+  --line-height:      1.5;
+
+  /* ── 圆角（McKinsey 平面设计）───────────── */
+  --radius-sm:        0px;
+  --radius-md:        0px;
+
+  --scrollbar-width:  clamp(6px, 0.8vw, 10px);
+  --scrollbar-track:  #f0f0f0;
+  --scrollbar-thumb:  color-mix(in srgb, var(--c-accent) 50%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--c-accent) 80%, transparent);
+}
+
+/* ── 页面级补充变量（base.css 未覆盖）── */
+:root {
+  --page-bg: #f5f7f9;
+  --page-font-body: -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
+  --c-primary-050: color-mix(in srgb, var(--c-primary) 6%, #fff);
+}
+
+/* ── 全局 reset & 滚动条（base.css）─────────── */
+::-webkit-scrollbar { width: var(--scrollbar-width); height: var(--scrollbar-width); }
+::-webkit-scrollbar-track { background: var(--scrollbar-track); border-radius: 0; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+* { margin: 0; padding: 0; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track); }
+img, svg { max-width: 100%; height: auto; }
+html, body { width: 100%; height: 100%; margin: 0; padding: 0; }
+body { min-height: 100vh; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--page-font-body);
+  color: var(--c-text);
+  background: var(--page-bg);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+main, header, footer { position: relative; z-index: 1; }
+
+/* ============================================================
+   Header — 研报封面式开头
+   ============================================================ */
+header {
+  background: var(--c-primary);
+  color: var(--c-bg);
+  padding: var(--spacing-lg) var(--spacing-md) var(--spacing-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+.header-tag {
+  display: inline-block;
+  font-size: var(--fs-caption);
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--c-primary-100);
+  border: 1px solid rgba(255,255,255,0.3);
+  padding: 4px 14px;
+  margin-bottom: var(--spacing-sm);
+  font-family: var(--font-mono);
+}
+
+header h1 {
+  font-family: var(--font-heading);
+  font-size: var(--fs-hero);
+  font-weight: var(--fw-bold);
+  line-height: 1.2;
+  margin-bottom: var(--spacing-sm);
+}
+
+header h1 em {
+  font-style: normal;
+  color: var(--c-primary-100);
+}
+
+.header-sub {
+  font-size: var(--fs-body);
+  color: rgba(255,255,255,0.75);
+  max-width: 720px;
+  line-height: 1.8;
+}
+
+.header-sub strong { color: #fff; }
+
+.header-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-sm);
+}
+
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255,255,255,0.85);
+  text-decoration: none;
+  font-size: var(--fs-caption);
+  font-family: var(--font-mono);
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid rgba(255,255,255,0.3);
+  padding-bottom: 2px;
+  width: fit-content;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.header-link:hover {
+  color: #fff;
+  border-color: #fff;
+}
+
+.hl-icon {
+  font-size: 9px;
+  color: var(--c-primary-300);
+}
+
+.header-flow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-md);
+  flex-wrap: wrap;
+}
+
+.flow-node {
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.2);
+  padding: 8px 20px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  backdrop-filter: blur(4px);
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+
+.flow-node:hover {
+  background: rgba(255,255,255,0.15);
+  border-color: rgba(255,255,255,0.6);
+}
+
+.flow-arrow {
+  color: rgba(255,255,255,0.6);
+  font-size: var(--fs-body);
+}
+
+/* ============================================================
+   通用 Section
+   ============================================================ */
+.section {
+  max-width: 1126px;
+  margin: 0 auto;
+  padding: var(--spacing-lg) 48px;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.3em;
+  color: var(--c-primary-300);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.section-title {
+  font-family: var(--font-heading);
+  font-size: var(--fs-section);
+  color: var(--c-primary);
+  font-weight: var(--fw-bold);
+  margin-bottom: var(--spacing-xs);
+  line-height: 1.3;
+  border-bottom: 2px solid var(--c-primary);
+  padding-bottom: var(--spacing-xs);
+}
+
+.section-desc {
+  font-size: var(--fs-body);
+  color: var(--c-muted);
+  max-width: 680px;
+  margin-bottom: var(--spacing-lg);
+}
+
+/* ── Scroll Reveal ── */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ============================================================
+   架构图 — 三层堆叠
+   ============================================================ */
+.arch-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* 层间连接器 */
+.layer-connector {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0;
+}
+
+.connector-line {
+  width: 2px;
+  height: 36px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--c-primary-300) 0px, var(--c-primary-300) 6px,
+    transparent 6px, transparent 12px
+  );
+  position: relative;
+}
+
+/* 层容器 */
+.layer {
+  border: 2px solid var(--c-line);
+  background: var(--c-bg);
+  position: relative;
+  transition: border-color 0.3s ease;
+}
+
+.layer:hover {
+  border-color: var(--c-primary);
+}
+
+.layer-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--c-line);
+}
+
+.layer-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.15em;
+  padding: 3px 10px;
+  color: var(--c-bg);
+  white-space: nowrap;
+}
+
+.layer-name {
+  font-family: var(--font-heading);
+  font-size: var(--fs-action-title);
+  font-weight: var(--fw-bold);
+  color: var(--c-primary);
+}
+
+.layer-note {
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  margin-left: auto;
+  text-align: right;
+}
+
+.layer-body {
+  padding: var(--spacing-sm);
+}
+
+/* ── 组装层 ── */
+.layer--assembly { border-color: var(--c-primary); }
+.layer--assembly .layer-header { background: var(--c-primary); border-bottom-color: var(--c-primary); }
+.layer--assembly .layer-name { color: var(--c-bg); }
+.layer--assembly .layer-badge { background: var(--c-bg); color: var(--c-primary); }
+.layer--assembly .layer-note { color: rgba(255,255,255,0.6); }
+.layer--assembly:hover { border-color: var(--c-primary); }
+
+.output-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+}
+
+.output-card {
+  border: 1.5px solid var(--c-primary-100);
+  background: var(--c-primary-050);
+  padding: var(--spacing-sm);
+  text-align: center;
+  transition: border-color 0.25s ease;
+  cursor: default;
+}
+
+.output-card:hover {
+  border-color: var(--c-primary);
+}
+
+.output-card .oc-icon {
+  font-size: clamp(20px, 2.5vw, 26px);
+  margin-bottom: 6px;
+}
+
+.output-card .oc-name {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
+  color: var(--c-primary);
+  margin-bottom: 4px;
+}
+
+.output-card .oc-desc {
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  line-height: 1.5;
+}
+
+/* 回测引擎 */
+.bt-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: var(--c-negative);
+  font-weight: var(--fw-bold);
+  margin-bottom: 10px;
+}
+
+.bt-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-sm);
+}
+
+.bt-card {
+  border: 1.5px solid color-mix(in srgb, var(--c-negative) 30%, transparent);
+  border-left: 4px solid var(--c-negative);
+  background: color-mix(in srgb, var(--c-negative) 5%, #fff);
+  padding: var(--spacing-sm);
+  transition: border-color 0.25s ease;
+}
+
+.bt-card:hover {
+  border-color: var(--c-negative);
+}
+
+.bt-card .bt-name {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
+  color: var(--c-negative);
+  margin-bottom: 10px;
+}
+
+.pipeline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.pipe-step {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  background: var(--c-bg);
+  border: 1px solid color-mix(in srgb, var(--c-negative) 25%, transparent);
+  color: var(--c-text);
+  padding: 3px 9px;
+  transition: border-color 0.2s ease;
+}
+
+.bt-card:hover .pipe-step {
+  border-color: var(--c-negative);
+}
+
+.pipe-arrow {
+  color: var(--c-negative);
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+/* ── 逻辑层 ── */
+.layer--logic { border-color: var(--c-primary-300); }
+.layer--logic .layer-header { background: var(--c-primary-100); }
+.layer--logic .layer-badge { background: var(--c-primary-300); }
+
+.logic-panels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.logic-panel {
+  border: 1.5px solid var(--c-line);
+  padding: var(--spacing-sm);
+  transition: border-color 0.3s ease;
+}
+
+.logic-panel:hover { border-color: var(--c-primary-300); }
+
+.lp-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.lp-title {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
+  color: var(--c-primary);
+}
+
+.lp-count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  color: var(--c-primary-300);
+  font-weight: var(--fw-bold);
+}
+
+.lp-desc {
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  padding: 5px 14px;
+  border: 1.5px solid var(--c-primary-100);
+  background: var(--c-bg);
+  color: var(--c-primary-700);
+  transition: border-color 0.2s ease;
+  cursor: default;
+}
+
+.chip:hover {
+  border-color: var(--c-primary);
+}
+
+.logic-panel--kb .chip {
+  border-color: color-mix(in srgb, var(--c-positive) 30%, transparent);
+  color: color-mix(in srgb, var(--c-positive) 75%, #000);
+}
+
+.logic-panel--kb .chip:hover {
+  border-color: var(--c-positive);
+}
+
+.logic-panel--kb .lp-count { color: var(--c-positive); }
+.logic-panel--kb:hover { border-color: var(--c-positive); }
+
+.chip--more {
+  border-style: dashed;
+  color: var(--c-muted);
+  font-weight: var(--fw-normal);
+}
+
+.skill-anatomy {
+  margin-top: var(--spacing-sm);
+  background: var(--c-primary-050);
+  border: 1px dashed var(--c-primary-300);
+  padding: 12px 18px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  color: var(--c-primary-700);
+  line-height: 1.8;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.skill-anatomy b { color: var(--c-primary); }
+
+/* ── 数据源层 ── */
+.layer--data { border-color: var(--c-primary-300); }
+.layer--data .layer-header { background: var(--c-surface); }
+.layer--data .layer-badge { background: var(--c-primary); color: var(--c-bg); }
+
+.ds-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-sm);
+  margin-bottom: 14px;
+}
+
+.ds-card {
+  border: 1.5px solid var(--c-line);
+  background: var(--c-bg);
+  padding: var(--spacing-sm);
+  text-align: center;
+  position: relative;
+  transition: border-color 0.25s ease;
+}
+
+.ds-card:hover {
+  border-color: var(--c-primary);
+}
+
+.ds-card .ds-status {
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 8px; height: 8px;
+  border-radius: 0;
+  background: var(--c-positive);
+}
+
+.ds-card .ds-name {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
+  color: var(--c-primary);
+  margin-bottom: 3px;
+}
+
+.ds-card .ds-type {
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.2vw, 11px);
+  color: var(--c-muted);
+  letter-spacing: 0.05em;
+}
+
+.ds-note {
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  text-align: center;
+  line-height: 1.7;
+}
+
+.ds-note strong { color: var(--c-primary); }
+
+.switch-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--c-primary);
+  color: var(--c-bg);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-bold);
+  padding: 3px 12px;
+  letter-spacing: 0.05em;
+}
+
+/* ============================================================
+   设计原则
+   ============================================================ */
+.principles-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-sm);
+}
+
+.principle-card {
+  background: var(--c-bg);
+  border: 1.5px solid var(--c-line);
+  border-top: 4px solid var(--c-primary);
+  padding: var(--spacing-md);
+  transition: border-color 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.principle-card::before {
+  content: attr(data-num);
+  position: absolute;
+  top: -12px; right: 8px;
+  font-family: var(--font-heading);
+  font-size: clamp(72px, 9vw, 110px);
+  font-weight: var(--fw-bold);
+  color: color-mix(in srgb, var(--c-primary) 5%, transparent);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.principle-card:hover {
+  border-color: var(--c-primary);
+}
+
+.principle-card:nth-child(2) { border-top-color: var(--c-primary-300); }
+.principle-card:nth-child(3) { border-top-color: var(--c-primary-700); }
+.principle-card:nth-child(4) { border-top-color: var(--c-primary-300); }
+
+.p-num {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.2em;
+  margin-bottom: 8px;
+}
+
+.principle-card:nth-child(1) .p-num { color: var(--c-primary); }
+.principle-card:nth-child(2) .p-num { color: var(--c-primary-300); }
+.principle-card:nth-child(3) .p-num { color: var(--c-primary-700); }
+.principle-card:nth-child(4) .p-num { color: var(--c-primary-300); }
+
+.p-title {
+  font-family: var(--font-heading);
+  font-size: var(--fs-action-title);
+  font-weight: var(--fw-bold);
+  color: var(--c-primary);
+  margin-bottom: 12px;
+  line-height: 1.35;
+}
+
+.p-body {
+  font-size: var(--fs-sm);
+  color: var(--c-text);
+  line-height: 1.85;
+}
+
+.p-body strong { color: var(--c-primary); }
+
+.p-aside {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: var(--c-primary-050);
+  border-left: 3px solid var(--c-primary-300);
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  line-height: 1.7;
+}
+
+/* 链条可视化 */
+.chain-flow {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 16px 0 10px;
+  flex-wrap: wrap;
+}
+
+.chain-node {
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-bold);
+  color: var(--c-bg);
+  background: var(--c-primary);
+  padding: 6px 12px;
+  white-space: nowrap;
+  transition: border-color 0.2s ease;
+}
+
+.chain-node:hover { border-color: var(--c-negative); }
+
+.chain-arrow {
+  color: var(--c-negative);
+  font-weight: var(--fw-bold);
+  padding: 0 6px;
+  font-size: clamp(12px, 1.4vw, 14px);
+}
+
+/* 分工表格 */
+.role-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 14px;
+  font-size: var(--fs-table-body);
+}
+
+.role-table th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: var(--fs-table-header);
+  letter-spacing: 0.15em;
+  color: var(--c-muted);
+  padding: 6px 10px;
+  border-bottom: 2px solid var(--c-primary);
+}
+
+.role-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--c-line);
+  vertical-align: top;
+  line-height: 1.7;
+}
+
+.role-table td:first-child {
+  font-weight: var(--fw-bold);
+  color: var(--c-primary);
+  white-space: nowrap;
+  width: 80px;
+}
+
+/* ============================================================
+   Footer
+   ============================================================ */
+footer {
+  background: var(--c-primary);
+  color: rgba(255,255,255,0.5);
+  text-align: center;
+  padding: var(--spacing-md) 20px;
+  font-size: var(--fs-caption);
+  letter-spacing: 0.05em;
+}
+
+footer .footer-motto {
+  font-family: var(--font-heading);
+  font-size: var(--fs-body);
+  color: var(--c-bg);
+  margin-bottom: 8px;
+}
+
+/* ============================================================
+   响应式
+   ============================================================ */
+@media (max-width: 768px) {
+  .output-row { grid-template-columns: 1fr; }
+  .bt-row { grid-template-columns: 1fr; }
+  .ds-grid { grid-template-columns: 1fr 1fr; }
+  .principles-grid { grid-template-columns: 1fr; }
+  .layer-note { display: none; }
+}
+
+@media (max-width: 480px) {
+  .ds-grid { grid-template-columns: 1fr; }
+  .chain-flow { gap: 4px; }
+  .chain-node { padding: 5px 8px; }
+  .header-flow { gap: 6px; }
+  .flow-node { padding: 6px 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════ HEADER ════════════════ -->
+<header>
+  <div class="header-tag">Skill Middleware Architecture</div>
+  <h1>Skill 中间件架构总览<br><em>搭积木式</em>研究工程化</h1>
+  <p class="header-sub">
+    从数据到逻辑、到深度想法的实现，一切研究能力都可以 <strong>Skill 化</strong>。
+    三层架构，极简组合——数据源即插即用，逻辑持续积累，成品自由组装。
+  </p>
+  <div class="header-links">
+    <a class="header-link" href="https://github.com/timyefi/research-skills" target="_blank">
+      <span class="hl-icon">&#9670;</span> GitHub: timyefi/research-skills
+    </a>
+    <a class="header-link" href="./SKILL%E4%B8%AD%E9%97%B4%E4%BB%B6%E6%9E%B6%E6%9E%84_%E5%B7%A5%E4%BD%9C%E8%AE%BA%E6%96%87_CN.pdf" target="_blank">
+      <span class="hl-icon">&#9670;</span> 工作论文（PDF）：Skill 中间件架构——研究能力的工程化封装（以固定收益研究为例）
+    </a>
+  </div>
+  <div class="header-flow">
+    <span class="flow-node">数据源层</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-node">逻辑层</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-node">组装层</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-node">周报 · 看板 · 回测 · PPT</span>
+  </div>
+</header>
+
+<main>
+
+<!-- ════════════════ 架构全景 ════════════════ -->
+<section class="section" id="arch">
+  <div class="section-label reveal">Architecture</div>
+  <h2 class="section-title reveal">三层架构全景</h2>
+  <p class="section-desc reveal">
+    自下而上：数据源层提供燃料，逻辑层沉淀研究资产，组装层产出成品。每一层独立演进，层间通过标准契约连接。
+  </p>
+
+  <div class="arch-stack">
+
+    <!-- ── 组装层 ── -->
+    <div class="layer layer--assembly reveal">
+      <div class="layer-header">
+        <span class="layer-badge">L3</span>
+        <span class="layer-name">组装层</span>
+        <span class="layer-note">选视角 → 选形态 → 出成品</span>
+      </div>
+      <div class="layer-body">
+        <div class="output-row">
+          <div class="output-card">
+            <div class="oc-icon">🧩</div>
+            <div class="oc-name">SKILL 组装器</div>
+            <div class="oc-desc">核心调度：日期区间 + 板块选择 + 数据库视角 → 结构化 MD</div>
+          </div>
+          <div class="output-card">
+            <div class="oc-icon">📊</div>
+            <div class="oc-name">HTML / 图表规范输出</div>
+            <div class="oc-desc">HTML 看板 · 网页报告 · PNG/SVG 图表（3x DPI 超高清）</div>
+          </div>
+          <div class="output-card">
+            <div class="oc-icon">📄</div>
+            <div class="oc-name">PPT / Word 输出</div>
+            <div class="oc-desc">PPTX · Word · 微信公众号，多形态一键生成</div>
+          </div>
+        </div>
+        <div class="bt-label">回测引擎 ×2</div>
+        <div class="bt-row">
+          <div class="bt-card">
+            <div class="bt-name">A. 个券策略回测</div>
+            <div class="pipeline">
+              <span class="pipe-step">信号</span><span class="pipe-arrow">→</span>
+              <span class="pipe-step">选券</span><span class="pipe-arrow">→</span>
+              <span class="pipe-step">仓位</span><span class="pipe-arrow">→</span>
+              <span class="pipe-step">执行</span><span class="pipe-arrow">→</span>
+              <span class="pipe-step">评价</span>
+            </div>
+          </div>
+          <div class="bt-card">
+            <div class="bt-name">B. ETF 回测</div>
+            <div class="pipeline">
+              <span class="pipe-step">策略</span><span class="pipe-arrow">→</span>
+              <span class="pipe-step">标的</span><span class="pipe-arrow">→</span>
+              <span class="pipe-step">配置</span><span class="pipe-arrow">→</span>
+              <span class="pipe-step">执行</span><span class="pipe-arrow">→</span>
+              <span class="pipe-step">评价</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-connector"><div class="connector-line"></div></div>
+
+    <!-- ── 逻辑层 ── -->
+    <div class="layer layer--logic reveal">
+      <div class="layer-header">
+        <span class="layer-badge">L2</span>
+        <span class="layer-name">逻辑层</span>
+        <span class="layer-note">研究资产沉淀 · 持续积累进化</span>
+      </div>
+      <div class="layer-body">
+        <div class="logic-panels">
+
+          <div class="logic-panel">
+            <div class="lp-header">
+              <span class="lp-title">主题数据库</span>
+              <span class="lp-count">13 SKILL · 逻辑视角持续积累</span>
+            </div>
+            <div class="lp-desc">面向市场跟踪的结构化逻辑包，每个数据库覆盖一个固收研究主题的全部分析视角</div>
+            <div class="chip-grid">
+              <span class="chip">可转债</span>
+              <span class="chip">机构成交</span>
+              <span class="chip">资金面</span>
+              <span class="chip">利率债</span>
+              <span class="chip">信用利差</span>
+              <span class="chip">城投</span>
+              <span class="chip">二永债</span>
+              <span class="chip">宏观</span>
+              <span class="chip">ETF与基金</span>
+              <span class="chip">微观结构</span>
+              <span class="chip">信用风险</span>
+              <span class="chip">地方债</span>
+              <span class="chip">国债期货</span>
+            </div>
+          </div>
+
+          <div class="logic-panel logic-panel--kb">
+            <div class="lp-header">
+              <span class="lp-title">主题知识库</span>
+              <span class="lp-count">按行业 / 主题积累</span>
+            </div>
+            <div class="lp-desc">财务分析等 Skill 借助 AI 聚焦特定领域深度内容（财报、深度报告等）积累生成，为信用策略与个券回测提供基本面支撑</div>
+            <div class="chip-grid">
+              <span class="chip">城投</span>
+              <span class="chip">地产</span>
+              <span class="chip">钢铁</span>
+              <span class="chip">水泥</span>
+              <span class="chip">电子</span>
+              <span class="chip">化工</span>
+              <span class="chip">煤炭</span>
+              <span class="chip">产业投资</span>
+              <span class="chip chip--more">… 持续扩展</span>
+            </div>
+          </div>
+
+        </div>
+        <div class="skill-anatomy">
+          每个 Skill = <b>SKILL.md</b>（激活指令）+ <b>knowledge/</b>（知识积累）+ <b>templates/</b>（输出模板）+ <b>data_contract</b>（数据契约）
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-connector"><div class="connector-line"></div></div>
+
+    <!-- ── 数据源层 ── -->
+    <div class="layer layer--data reveal">
+      <div class="layer-header">
+        <span class="layer-badge">L1</span>
+        <span class="layer-name">数据源层</span>
+        <span class="layer-note">已完成 Skill 适配 · 输入账号即用</span>
+      </div>
+      <div class="layer-body">
+        <div class="ds-grid">
+          <div class="ds-card">
+            <span class="ds-status"></span>
+            <div class="ds-name">iFinD API</div>
+            <div class="ds-type">HTTP API · 已适配</div>
+          </div>
+          <div class="ds-card">
+            <span class="ds-status"></span>
+            <div class="ds-name">Wind</div>
+            <div class="ds-type">MCP SKILL · 已适配</div>
+          </div>
+          <div class="ds-card">
+            <span class="ds-status"></span>
+            <div class="ds-name">iFinD</div>
+            <div class="ds-type">MCP SKILL · 已适配</div>
+          </div>
+          <div class="ds-card">
+            <span class="ds-status"></span>
+            <div class="ds-name">AKShare</div>
+            <div class="ds-type">开源免费 · 已适配</div>
+          </div>
+        </div>
+        <div class="ds-note">
+          <span class="switch-badge">⇄ 可一键切换</span>&nbsp;
+          用户只需提供<strong>账号 / Token</strong>，无需关心取数逻辑，随时可切换数据源（如 Wind 太贵 → 切 iFinD），上层逻辑零修改
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ════════════════ 设计原则 ════════════════ -->
+<section class="section" id="principles">
+  <div class="section-label reveal">Design Principles</div>
+  <h2 class="section-title reveal">四条设计原则</h2>
+  <p class="section-desc reveal">
+    从"一切可 Skill 化"的总纲出发，到聚焦、精确、分工——这套架构的方法论内核。
+  </p>
+
+  <div class="principles-grid">
+
+    <div class="principle-card reveal" data-num="①">
+      <div class="p-num">PRINCIPLE 01</div>
+      <div class="p-title">ALL SKILL — 一切研究能力皆可工程化</div>
+      <div class="p-body">
+        <strong>数据获取、逻辑判断、深度认知、输出表达</strong>——研究全链条的每个环节都可以封装为 Skill。
+        Skill 是 AI 时代对人类专业技能的最高封装形式：不是替代分析师的判断，而是把判断沉淀为<strong>可复用、可迭代、可组合</strong>的工程资产。
+      </div>
+    </div>
+
+    <div class="principle-card reveal" data-num="②">
+      <div class="p-num">PRINCIPLE 02</div>
+      <div class="p-title">细分聚焦产生深度</div>
+      <div class="p-body">
+        每个 Skill 只聚焦一个<strong>极窄的领域</strong>（一个主题、一个行业），但在这个领域内做到极致深度。
+        通过持续激活 AI 的相关能力 + 知识库不断积累，实现<strong>越用越深</strong>。
+      </div>
+      <div class="p-aside">
+        类比：不是一个"万能分析师"，而是 13 个"主题专家" + N 个"行业档案"，每个都在自己的领域持续进化。
+      </div>
+    </div>
+
+    <div class="principle-card reveal" data-num="③">
+      <div class="p-num">PRINCIPLE 03</div>
+      <div class="p-title">链条产生精确</div>
+      <div class="p-body">
+        <strong>生产线原则</strong>：每一步可追溯、可核查、可复现。
+      </div>
+      <div class="chain-flow">
+        <span class="chain-node">数据从哪来</span><span class="chain-arrow">→</span>
+        <span class="chain-node">公式怎么算</span><span class="chain-arrow">→</span>
+        <span class="chain-node">阈值怎么判</span><span class="chain-arrow">→</span>
+        <span class="chain-node">结论怎么出</span>
+      </div>
+      <div class="p-body">
+        对比传统研究（Excel 手动拉数、手动判断、结论不可复现），Skill 链条 = 公式 + 代码串联所有信息，<strong>任何人、任何时候跑出来的结果一致</strong>。
+      </div>
+    </div>
+
+    <div class="principle-card reveal" data-num="④">
+      <div class="p-num">PRINCIPLE 04</div>
+      <div class="p-title">分工产生价值</div>
+      <div class="p-body">
+        <table class="role-table">
+          <tr><th>角色</th><th>核心价值</th></tr>
+          <tr>
+            <td>卖方研究</td>
+            <td>大量、深度、可靠、持续积累的<strong>基础组件</strong>（数据库 + 知识库）——这是研究基础设施</td>
+          </tr>
+          <tr>
+            <td>买方研究</td>
+            <td>在真实投资场景中，将一个个想法更快速地变成<strong>可实现、可靠的 Skill</strong>——这是策略实现</td>
+          </tr>
+        </table>
+      </div>
+      <div class="p-aside">
+        卖方做"基础设施"（类比 Bloomberg 的公式库 + 数据映射 + 持续维护），买方做"策略实现"（类比基金经理在终端上建 screen、写公式）。两者互补，不是替代。
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="footer-motto">「 搭积木 · 可追溯 · 越用越深 」</div>
+  <div style="margin: 0.8em 0; font-size: var(--fs-sm); color: var(--c-muted);">
+    <strong>学术引用</strong><br/>
+    Ye Qing (2026). <em>A Skill-Based Middleware Architecture for Engineering Research Capabilities: Evidence from Fixed Income.</em><br/>
+    <!-- TODO: Zenodo DOI 部署后替换 -->
+    DOI: <a href="#" style="color:var(--c-muted);">10.5281/zenodo.XXXXXXX</a> (Zenodo, forthcoming)<br/>
+    <!-- TODO: SSRN 部署后替换 -->
+    SSRN: <a href="#" style="color:var(--c-muted);">ssrn.com/abstract=XXXXXXX</a> (forthcoming)<br/>
+    Code: <a href="https://github.com/timyefi/research-skills" style="color:var(--c-muted);">github.com/timyefi/research-skills</a>
+  </div>
+  Skill 中间件架构 · 数据源 → 逻辑层 → 组装层 · © 2026 叶青 · CC BY-NC 4.0
+</footer>
+
+<script>
+// Scroll Reveal
+(function() {
+  var els = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window)) {
+    els.forEach(function(el) { el.classList.add('visible'); });
+    return;
+  }
+  var obs = new IntersectionObserver(function(entries) {
+    entries.forEach(function(e) {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        obs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  els.forEach(function(el) { obs.observe(el); });
+})();
+</script>
+
+</body>
+</html>

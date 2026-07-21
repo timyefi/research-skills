@@ -1,0 +1,5 @@
+# paper/ 目录：只跟踪 PDF，忽略源文件和工具
+*.md
+*.css
+*.py
+*.html
