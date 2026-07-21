@@ -1,0 +1,50 @@
+# 信用利差数据库 — 数据契约（示例精简版）
+# 定义"要什么数据"，不定义"从哪取"——适配 Wind/iFinD/AKShare 任一
+
+meta:
+  name: 信用利差数据库
+  view_count: 11
+  frequency: 周度
+  benchmark: 国开债（中债国开债到期收益率）
+  sources:
+    wind_mcp:    { skill: wind-mcp-skill }
+    ifind_http:  { skill: ifind-http-skill }
+    ifind_mcp:   { skill: ifind-finance-data }
+    akshare:     { skill: akshare-data }
+
+# 核心公式
+# CS = Y_credit - Y_国开债
+# 分位数 = Count(CS_history <= CS_now) / Count(CS_history) × 100%
+
+views:
+  - id: 1
+    name: 信用利差总表（中短期票据）
+    inputs:
+      - AAA/AA+/AA/AA- × 1Y/3Y/5Y 到期收益率
+      - 同期限国开债到期收益率
+    formula:
+      cs: "Y_中短票 - Y_国开债"
+      percentile: "2022年以来历史分位数"
+    outputs: [table_matrix, chart_heatmap, commentary]
+    thresholds:
+      1Y_AAA: { tight: "<20bp", neutral: "20~40bp", wide: ">60bp" }
+      3Y_AAA: { tight: "<25bp", neutral: "25~45bp", wide: ">65bp" }
+      5Y_AAA: { tight: "<30bp", neutral: "30~50bp", wide: ">70bp" }
+
+  - id: 2
+    name: 城投债信用利差
+    inputs:
+      - 各省公募城投债利差中位数
+      - 2022年以来历史分位数
+    outputs: [table_region, chart_scatter]
+
+  - id: 3
+    name: 二永债信用利差
+    inputs:
+      - 二级资本债 AAA/AA+/AA × 3Y/5Y
+      - 永续债 AAA/AA+ × 3Y/5Y
+    formula:
+      永续溢价: "Y_永续 - Y_二级(同评级同期限)"
+    outputs: [table, chart_spread]
+
+  # ... 视角 4-11 结构相同，此处省略
