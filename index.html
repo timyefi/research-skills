@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Skill 中间件架构总览 — 研究搭积木</title>
 <meta property="og:title" content="Skill 中间件架构总览">
-<meta property="og:description" content="数据源 → 逻辑层 → 组装层，三层搭积木。一切研究能力皆可工程化。">
+<meta property="og:description" content="数据信息搜集整理 → 逻辑 → 回测 → 输出，四层搭积木。一切研究能力皆可工程化。">
 <style>
 /* ============================================================
    Design System: fioutput/brand/base.css (McKinsey IB Style)
@@ -269,6 +269,8 @@ header h1 em {
   margin-bottom: var(--spacing-lg);
 }
 
+.section-desc strong { color: var(--c-primary); }
+
 /* ── Scroll Reveal ── */
 .reveal {
   opacity: 0;
@@ -355,13 +357,13 @@ header h1 em {
   padding: var(--spacing-sm);
 }
 
-/* ── 组装层 ── */
-.layer--assembly { border-color: var(--c-primary); }
-.layer--assembly .layer-header { background: var(--c-primary); border-bottom-color: var(--c-primary); }
-.layer--assembly .layer-name { color: var(--c-bg); }
-.layer--assembly .layer-badge { background: var(--c-bg); color: var(--c-primary); }
-.layer--assembly .layer-note { color: rgba(255,255,255,0.6); }
-.layer--assembly:hover { border-color: var(--c-primary); }
+/* ── 输出层 ── */
+.layer--output { border-color: var(--c-primary); }
+.layer--output .layer-header { background: var(--c-primary); border-bottom-color: var(--c-primary); }
+.layer--output .layer-name { color: var(--c-bg); }
+.layer--output .layer-badge { background: var(--c-bg); color: var(--c-primary); }
+.layer--output .layer-note { color: rgba(255,255,255,0.6); }
+.layer--output:hover { border-color: var(--c-primary); }
 
 .output-row {
   display: grid;
@@ -401,15 +403,33 @@ header h1 em {
   line-height: 1.5;
 }
 
-/* 回测引擎 */
-.bt-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  color: var(--c-negative);
-  font-weight: var(--fw-bold);
-  margin-bottom: 10px;
+.output-quote {
+  margin-top: 2px;
+  padding: 10px 16px;
+  border-left: 3px solid var(--c-primary-300);
+  background: var(--c-primary-050);
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  line-height: 1.7;
 }
+
+.output-quote b { color: var(--c-primary); }
+
+/* ── 回测层（独立层）── */
+.layer--backtest { border-color: color-mix(in srgb, var(--c-negative) 40%, transparent); }
+.layer--backtest .layer-header { background: color-mix(in srgb, var(--c-negative) 7%, #fff); border-bottom-color: color-mix(in srgb, var(--c-negative) 25%, transparent); }
+.layer--backtest .layer-badge { background: var(--c-negative); color: #fff; }
+.layer--backtest .layer-name { color: var(--c-negative); }
+.layer--backtest:hover { border-color: var(--c-negative); }
+
+.bt-desc {
+  font-size: var(--fs-caption);
+  color: var(--c-muted);
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+
+.bt-desc strong { color: var(--c-negative); }
 
 .bt-row {
   display: grid;
@@ -610,6 +630,18 @@ header h1 em {
   color: var(--c-muted);
   letter-spacing: 0.05em;
 }
+
+.ds-index-note {
+  font-size: var(--fs-caption);
+  color: var(--c-text);
+  line-height: 1.8;
+  border: 1px dashed var(--c-primary-300);
+  background: var(--c-primary-050);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.ds-index-note strong { color: var(--c-primary); }
 
 .ds-note {
   font-size: var(--fs-caption);
@@ -817,8 +849,8 @@ footer .footer-motto {
   <div class="header-tag">Skill Middleware Architecture</div>
   <h1>Skill 中间件架构总览<br><em>搭积木式</em>研究工程化</h1>
   <p class="header-sub">
-    从数据到逻辑、到深度想法的实现，一切研究能力都可以 <strong>Skill 化</strong>。
-    三层架构，极简组合——数据源即插即用，逻辑持续积累，成品自由组装。
+    从数据搜集到逻辑沉淀、到回测验证、到成品输出，一切研究能力都可以 <strong>Skill 化</strong>。
+    四层架构，极简组合——数据源即插即用，逻辑持续积累，回测验证有效性，成品自由组装。
   </p>
   <div class="header-links">
     <a class="header-link" href="https://github.com/timyefi/research-skills" target="_blank">
@@ -829,13 +861,15 @@ footer .footer-motto {
     </a>
   </div>
   <div class="header-flow">
-    <span class="flow-node">数据源层</span>
+    <span class="flow-node">数据信息搜集整理层</span>
     <span class="flow-arrow">→</span>
     <span class="flow-node">逻辑层</span>
     <span class="flow-arrow">→</span>
-    <span class="flow-node">组装层</span>
+    <span class="flow-node">回测层</span>
     <span class="flow-arrow">→</span>
-    <span class="flow-node">周报 · 看板 · 回测 · PPT</span>
+    <span class="flow-node">输出层</span>
+    <span class="flow-arrow">→</span>
+    <span class="flow-node">周报 · 看板 · PPT</span>
   </div>
 </header>
 
@@ -844,42 +878,56 @@ footer .footer-motto {
 <!-- ════════════════ 架构全景 ════════════════ -->
 <section class="section" id="arch">
   <div class="section-label reveal">Architecture</div>
-  <h2 class="section-title reveal">三层架构全景</h2>
+  <h2 class="section-title reveal">四层架构全景</h2>
   <p class="section-desc reveal">
-    自下而上：数据源层提供燃料，逻辑层沉淀研究资产，组装层产出成品。每一层独立演进，层间通过标准契约连接。
+    一个完整的判断，拆开看就是：<strong>用什么数据信息、按什么逻辑算、跟什么标准比、以什么形式呈现</strong>——四层一一对应。各自独立、各自积累，需要的时候再组装。
   </p>
 
   <div class="arch-stack">
 
-    <!-- ── 组装层 ── -->
-    <div class="layer layer--assembly reveal">
+    <!-- ── 输出层 ── -->
+    <div class="layer layer--output reveal">
       <div class="layer-header">
-        <span class="layer-badge">L3</span>
-        <span class="layer-name">组装层</span>
-        <span class="layer-note">选视角 → 选形态 → 出成品</span>
+        <span class="layer-badge">L4</span>
+        <span class="layer-name">输出层</span>
+        <span class="layer-note">输出远不只是形式 · 工程化输出产生价值</span>
       </div>
       <div class="layer-body">
         <div class="output-row">
           <div class="output-card">
-            <div class="oc-icon">🧩</div>
-            <div class="oc-name">SKILL 组装器</div>
-            <div class="oc-desc">核心调度：日期区间 + 板块选择 + 数据库视角 → 结构化 MD</div>
+            <div class="oc-icon">📝</div>
+            <div class="oc-name">周报输出</div>
+            <div class="oc-desc">SKILL 组装器调度：日期区间 + 板块选择 + 数据库视角 → 结构化 MD 周报</div>
           </div>
           <div class="output-card">
             <div class="oc-icon">📊</div>
-            <div class="oc-name">HTML / 图表规范输出</div>
+            <div class="oc-name">数据看板</div>
             <div class="oc-desc">HTML 看板 · 网页报告 · PNG/SVG 图表（3x DPI 超高清）</div>
           </div>
           <div class="output-card">
             <div class="oc-icon">📄</div>
-            <div class="oc-name">PPT / Word 输出</div>
+            <div class="oc-name">PPT 材料</div>
             <div class="oc-desc">PPTX · Word · 微信公众号，多形态一键生成</div>
           </div>
         </div>
-        <div class="bt-label">回测引擎 ×2</div>
+        <div class="output-quote">AI 可以快速帮我们算 <b>1000 种统计口径</b>、绘制<b>上百个图表</b>，但哪些真正有价值还是要人来看——输出的优化、规范，因此有非常高的价值。</div>
+      </div>
+    </div>
+
+    <div class="layer-connector"><div class="connector-line"></div></div>
+
+    <!-- ── 回测层 ── -->
+    <div class="layer layer--backtest reveal">
+      <div class="layer-header">
+        <span class="layer-badge">L3</span>
+        <span class="layer-name">回测层</span>
+        <span class="layer-note">分析视角 → 可执行策略 · 历史模拟检验</span>
+      </div>
+      <div class="layer-body">
+        <div class="bt-desc">将逻辑层的分析视角转化为<strong>可执行的交易策略</strong>，用历史市场数据进行模拟测试，检验策略有效性——两大框架基本可以满足<strong>固收与固收+</strong>场景的大部分历史模拟需求</div>
         <div class="bt-row">
           <div class="bt-card">
-            <div class="bt-name">A. 个券策略回测</div>
+            <div class="bt-name">A. 个券策略回测框架</div>
             <div class="pipeline">
               <span class="pipe-step">信号</span><span class="pipe-arrow">→</span>
               <span class="pipe-step">选券</span><span class="pipe-arrow">→</span>
@@ -889,7 +937,7 @@ footer .footer-motto {
             </div>
           </div>
           <div class="bt-card">
-            <div class="bt-name">B. ETF 回测</div>
+            <div class="bt-name">B. ETF 回测框架</div>
             <div class="pipeline">
               <span class="pipe-step">策略</span><span class="pipe-arrow">→</span>
               <span class="pipe-step">标的</span><span class="pipe-arrow">→</span>
@@ -909,7 +957,7 @@ footer .footer-motto {
       <div class="layer-header">
         <span class="layer-badge">L2</span>
         <span class="layer-name">逻辑层</span>
-        <span class="layer-note">研究资产沉淀 · 持续积累进化</span>
+        <span class="layer-note">用 Skill 复现数据库与知识库 · 持续积累进化</span>
       </div>
       <div class="layer-body">
         <div class="logic-panels">
@@ -917,9 +965,9 @@ footer .footer-motto {
           <div class="logic-panel">
             <div class="lp-header">
               <span class="lp-title">主题数据库</span>
-              <span class="lp-count">13 SKILL · 逻辑视角持续积累</span>
+              <span class="lp-count">13 个主题数据库 · 约 500 个分析逻辑</span>
             </div>
-            <div class="lp-desc">面向市场跟踪的结构化逻辑包，每个数据库覆盖一个固收研究主题的全部分析视角</div>
+            <div class="lp-desc">用 Skill 复现过去研究积累的数据库，将数据、信息串联成逻辑层；每个数据库覆盖一个固收研究主题的全部分析视角</div>
             <div class="chip-grid">
               <span class="chip">可转债</span>
               <span class="chip">机构成交</span>
@@ -969,8 +1017,8 @@ footer .footer-motto {
     <div class="layer layer--data reveal">
       <div class="layer-header">
         <span class="layer-badge">L1</span>
-        <span class="layer-name">数据源层</span>
-        <span class="layer-note">已完成 Skill 适配 · 输入账号即用</span>
+        <span class="layer-name">数据信息搜集整理层</span>
+        <span class="layer-note">取数方式索引化 · 数据字典 · 数据源无关</span>
       </div>
       <div class="layer-body">
         <div class="ds-grid">
@@ -994,6 +1042,9 @@ footer .footer-motto {
             <div class="ds-name">AKShare</div>
             <div class="ds-type">开源免费 · 已适配</div>
           </div>
+        </div>
+        <div class="ds-index-note">
+          将 Wind、同花顺 iFinD、AKShare 等各类数据源的取数方式<strong>索引化、Skill 化</strong>——仅同花顺一家就涉及 <strong>十几万个指标</strong>，每个指标有不同的取数参数，沉淀积累下来就是<strong>取数索引（数据字典）</strong>。对 AI 来说，取数变成查阅、理解字典的过程，一次精准调用更大规模的数据指标成为可能。
         </div>
         <div class="ds-note">
           <span class="switch-badge">⇄ 可一键切换</span>&nbsp;
@@ -1089,7 +1140,7 @@ footer .footer-motto {
     SSRN: <a href="https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7151538" style="color:var(--c-muted);">ssrn.com/abstract=7151538</a><br/>
     Code: <a href="https://github.com/timyefi/research-skills" style="color:var(--c-muted);">github.com/timyefi/research-skills</a>
   </div>
-  Skill 中间件架构 · 数据源 → 逻辑层 → 组装层 · © 2026 CC BY-NC 4.0
+  Skill 中间件架构 · 数据信息搜集整理层 → 逻辑层 → 回测层 → 输出层 · © 2026 CC BY-NC 4.0
 </footer>
 
 <script>
