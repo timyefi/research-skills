@@ -591,7 +591,7 @@ header h1 em {
 
 .ds-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: var(--spacing-sm);
   margin-bottom: 14px;
 }
@@ -615,6 +615,19 @@ header h1 em {
   width: 8px; height: 8px;
   border-radius: 0;
   background: var(--c-positive);
+}
+
+.ds-card.ds-card--planned .ds-status {
+  background: var(--c-muted);
+  opacity: 0.5;
+}
+
+.ds-card.ds-card--planned .ds-name {
+  color: var(--c-muted);
+}
+
+.ds-card.ds-card--planned .ds-type {
+  color: var(--c-neutral);
 }
 
 .ds-card .ds-name {
@@ -911,12 +924,32 @@ footer .footer-motto {
           </div>
           <div class="ds-card">
             <span class="ds-status"></span>
+            <div class="ds-name">DM</div>
+            <div class="ds-type">量化数据 API · 已适配</div>
+          </div>
+          <div class="ds-card">
+            <span class="ds-status"></span>
             <div class="ds-name">AKShare</div>
             <div class="ds-type">开源免费 · 已适配</div>
           </div>
+          <div class="ds-card ds-card--planned">
+            <span class="ds-status"></span>
+            <div class="ds-name">企业预警通</div>
+            <div class="ds-type">信用风险 · 计划中</div>
+          </div>
+          <div class="ds-card ds-card--planned">
+            <span class="ds-status"></span>
+            <div class="ds-name">企业查查 MCP</div>
+            <div class="ds-type">工商数据 · 计划中</div>
+          </div>
+          <div class="ds-card ds-card--planned">
+            <span class="ds-status"></span>
+            <div class="ds-name">本地化数据库适配</div>
+            <div class="ds-type">自有数据库 · 计划中</div>
+          </div>
         </div>
         <div class="ds-index-note">
-          将 Wind、同花顺 iFinD、AKShare 等各类数据源的取数方式<strong>索引化、Skill 化</strong>——仅同花顺一家就涉及 <strong>十几万个指标</strong>，每个指标有不同的取数参数，沉淀积累下来就是<strong>取数索引（数据字典）</strong>。对 AI 来说，取数变成查阅、理解字典的过程，一次精准调用更大规模的数据指标成为可能。
+          将 Wind、同花顺 iFinD、AKShare、DM 等各类数据源的取数方式<strong>索引化、Skill 化</strong>——仅同花顺一家就涉及 <strong>十几万个指标</strong>，每个指标有不同的取数参数，沉淀积累下来就是<strong>取数索引（数据字典）</strong>。对 AI 来说，取数变成查阅、理解字典的过程，一次精准调用更大规模的数据指标成为可能。后续计划接入<strong>企业预警通、企业查查 MCP、本地化数据库适配</strong>等数据源，持续扩充取数索引。
         </div>
         <div class="ds-note">
           <span class="switch-badge">⇄ 可一键切换</span>&nbsp;
